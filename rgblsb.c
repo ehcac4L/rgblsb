@@ -10,9 +10,11 @@
 void recover_bytes(uint8_t *in, uint8_t *out, size_t pl_len, int word_width, int big_endian)
 {
     int endian_offs = big_endian ? word_width - 1 : 0;
+    size_t in_pos;
     for (size_t i = 0; i < pl_len; ++i) {
         for (size_t j = 0; j < 8; ++j) {
-            out[i] |= (in[(i*8+j)*word_width+endian_offs] & 0x1) << (7-j);
+            in_pos = (8*i + j) * word_width + endian_offs;
+            out[i] |= (in[in_pos] & 0x1) << (7-j);
         }
     }
 }
@@ -21,15 +23,20 @@ void recover_bytes(uint8_t *in, uint8_t *out, size_t pl_len, int word_width, int
 void inject_bytes(uint8_t *in, uint8_t *payload, uint8_t *out, size_t pl_len, int word_width, int big_endian)
 {
     int endian_offs = big_endian ? word_width - 1 : 0;
+    size_t out_pos, in_pos;
     for (size_t i = 0; i < pl_len; ++i) {
         for (size_t j = 0; j < 8; ++j) {
-            out[(i*8+j)*word_width+endian_offs] = (in[(i*8+j)*word_width+endian_offs] & 0xFE) | ((payload[i] >> (7-j)) & 0x1);
+            out_pos = (8*i + j) * word_width + endian_offs;
+            in_pos = (8*i + j) * word_width + endian_offs;
+            out[out_pos] = (in[in_pos] & 0xFE) | ((payload[i] >> (7-j)) & 0x1);
         }
     }
     if (pl_len < CHUNK_SIZE_IN_PAYLOAD_BYTES) {
         for (size_t i = pl_len; i < CHUNK_SIZE_IN_PAYLOAD_BYTES; ++i) {
             for (size_t j = 0; j < 8; ++j) {
-                out[(i*8+j)*word_width+endian_offs] = in[(i*8+j)*word_width+endian_offs] & 0xFE;
+                out_pos = (8*i + j) * word_width + endian_offs;
+                in_pos = (8*i + j) * word_width + endian_offs;
+                out[out_pos] = in[in_pos] & 0xFE;
             }
         }
     }
